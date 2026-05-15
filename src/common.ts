@@ -1,5 +1,5 @@
 import type { Frame } from 'react-native-vision-camera';
-
+import { VisionCameraProxy } from 'react-native-vision-camera';
 /**
  * @see https://developers.google.com/android/reference/com/google/mlkit/vision/barcode/Barcode.BarcodeFormat
  */
@@ -290,6 +290,10 @@ export interface CodeScannerOptions {
   checkInverted?: boolean;
 }
 
+export type BarcodeScannerPlugin = {
+  scanBarcodes: (frame: Frame, types: BarcodeFormat[], options?: CodeScannerOptions ) => Barcode[];
+};
+
 /**
  * Scans barcodes in the passed frame with MLKit
  *
@@ -297,13 +301,52 @@ export interface CodeScannerOptions {
  * @param types Array of barcode types to detect (for optimal performance, use less types)
  * @returns Detected barcodes from MLKit
  */
+const plugin = VisionCameraProxy.initFrameProcessorPlugin('scanBarcodes', {});
+
 export function scanBarcodes(
   frame: Frame,
   types: BarcodeFormat[],
-  options?: CodeScannerOptions
+  codeScannerOptions?: CodeScannerOptions
 ): Barcode[] {
   'worklet';
   // @ts-ignore
   // eslint-disable-next-line no-undef
-  return __scanCodes(frame, types, options);
+  //return __scanCodes(frame, types, options);
+  if (plugin == null)
+     throw new Error('Failed to load Frame Processor Plugin "scanBarcodes"!');
+  
+  codeScannerOptions === undefined ? undefined : (codeScannerOptions as Record<string, any>);
+  types == undefined ? undefined : (types as Record<string, any>);
+  const pluginArgs: Record<string, any> | undefined = { types: types, options: { ...codeScannerOptions } };
+  // @ts-ignore
+  // eslint-disable-next-line no-undef
+  return plugin.call(frame, pluginArgs ) as unknown as Barcode[];
+}
+
+export function hookScanBarcodes(
+  types: BarcodeFormat[],
+  codeScannerOptions?: CodeScannerOptions
+): BarcodeScannerPlugin {
+  // @ts-ignore
+  // eslint-disable-next-line no-undef
+  //return __scanCodes(frame, types, options);
+  const newPlugin = VisionCameraProxy.initFrameProcessorPlugin('scanBarcodes', {});
+  codeScannerOptions === undefined ? undefined : (codeScannerOptions as Record<string, any>);
+  types == undefined ? undefined : (types as Record<string, any>);
+
+  if (newPlugin == null)
+    throw new Error('Failed to load Frame Processor Plugin "scanBarcodes"!');
+ 
+  return {
+    scanBarcodes: (frame: Frame, types: BarcodeFormat[], codeScannerOptions?: CodeScannerOptions ): Barcode[] => {
+      'worklet';
+      // @ts-ignore
+
+      const pluginArgs: Record<string, any> | undefined = { types:types, options: { ...codeScannerOptions } };
+      // @ts-ignore
+      // eslint-disable-next-line no-undef
+      return newPlugin.call(frame, pluginArgs) as unknown as Barcode[];
+    },
+  };
+    
 }
