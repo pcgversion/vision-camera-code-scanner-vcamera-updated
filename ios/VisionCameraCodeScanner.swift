@@ -13,7 +13,6 @@ import CoreImage
 import ImageIO
 import CoreML
 
-import MLKitObjectDetectionCustom
 import MLKitObjectDetection
 import MLKitVision
 import MLKitCommon
